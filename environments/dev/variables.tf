@@ -1,7 +1,7 @@
 variable "project_name" {
   description = "Project name"
   type        = string
-  default     = "cloud-project"
+  default     = "cloud5"
 }
 
 variable "environment" {
@@ -62,7 +62,7 @@ variable "db_instance_class" {
 
 variable "db_name" {
   type    = string
-  default = "cloud-db"
+  default = "cloud5-db"
 }
 
 variable "db_username" {
