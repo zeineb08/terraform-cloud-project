@@ -91,11 +91,11 @@ variable "mysql_version" {
 variable "storage_bucket_name" {
   description = "Globally unique name for the storage bucket"
   type        = string
-  default   = "cloud5-zeineb-terraform-storage-2026-zs-8472"
+  default     = "cloud5-zeineb-terraform-storage-2026-zs-8472"
 }
 
 
 variable "bucket_name" {
-  type = string
+  type    = string
   default = "cloud5-zeineb-terraform-storage-2026-zs-8472"
 }

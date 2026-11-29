@@ -24,10 +24,10 @@ variable "db_name" {
 
 variable "db_username" {
   type      = string
-  sensitive  = true
+  sensitive = true
 }
 
 variable "db_password" {
   type      = string
-  sensitive  = true
+  sensitive = true
 }

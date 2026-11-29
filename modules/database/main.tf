@@ -17,8 +17,8 @@ resource "aws_db_instance" "main" {
 
   allocated_storage     = 20
   max_allocated_storage = 30
-  storage_type         = "gp2"
-  storage_encrypted    = true
+  storage_type          = "gp2"
+  storage_encrypted     = true
 
   db_name  = var.db_name
   username = var.db_username

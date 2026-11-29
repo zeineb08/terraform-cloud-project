@@ -1,6 +1,6 @@
 resource "aws_launch_template" "app" {
   name_prefix   = "${var.project_name}-lt-"
-  image_id     = var.ami_id
+  image_id      = var.ami_id
   instance_type = var.instance_type
 
   vpc_security_group_ids = [var.app_sg_id]
@@ -26,8 +26,8 @@ resource "aws_autoscaling_group" "app" {
   name                = "${var.project_name}-asg"
   min_size            = var.min_size
   max_size            = var.max_size
-  desired_capacity     = var.desired_size
-  vpc_zone_identifier  = var.app_subnet_ids
+  desired_capacity    = var.desired_size
+  vpc_zone_identifier = var.app_subnet_ids
 
   target_group_arns = [var.target_group_arn]
 
