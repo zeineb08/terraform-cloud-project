@@ -1,0 +1,31 @@
+# Terraform files
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfstate
+terraform.tfstate.backup
+crash.log
+crash.*.log
+
+# Terraform variables containing sensitive information
+terraform.tfvars
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Plans
+*.tfplan
+
+# Credentials and keys
+*.pem
+*.ppk
+.aws/
+.env
+.env.*
+
+# IDE files
+.vscode/
+.idea/
+
+# OS
+Thumbs.db
+.DS_Store
