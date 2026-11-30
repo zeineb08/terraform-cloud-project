@@ -7,11 +7,11 @@ cat > /var/www/html/index.html <<'EOF'
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Terraform Cloud Project</title>
+    <title>Terraform Cloud Project</title>
 </head>
 <body>
-  <h1>Cloud Infrastructure deployed with Terraform</h1>
-  <p>Application served from an EC2 instance behind an ALB.</p>
+    <h1>Cloud Infrastructure deployed with Terraform</h1>
+    <p>Served by instance: $HOSTNAME</p>
 </body>
 </html>
 EOF
