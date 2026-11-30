@@ -3,7 +3,7 @@ set -e
 
 mkdir -p /var/www/html
 
-cat > /var/www/html/index.html <<'EOF'
+cat > /var/www/html/index.html <<EOF
 <!DOCTYPE html>
 <html>
 <head>
