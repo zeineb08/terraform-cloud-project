@@ -29,3 +29,9 @@ terraform.tfvars
 # OS
 Thumbs.db
 .DS_Store
+
+
+**/node_modules
+**/dist
+
+!.env.example
