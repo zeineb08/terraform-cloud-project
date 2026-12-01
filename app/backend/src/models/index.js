@@ -1,5 +1,5 @@
 
-import User from './user.js'
+import User from './User.js'
 import Incident from './Incident.js'
 
 // An employee can report multiple incidents.

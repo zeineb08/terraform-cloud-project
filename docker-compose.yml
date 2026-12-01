@@ -40,6 +40,10 @@ services:
       DB_PASSWORD: ${MYSQL_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: 1d
+      # ADMIN_EMAIL: admin@incident.com
+      # ADMIN_PASSWORD: admin@123!!
+      # ADMIN_FIRST_NAME: System
+      # ADMIN_LAST_NAME: Administrator
     depends_on:
       mysql:
         condition: service_healthy
