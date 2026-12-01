@@ -62,7 +62,7 @@ variable "db_instance_class" {
 
 variable "db_name" {
   type    = string
-  default = "cloud5-db"
+  default = "incidenthub"
 }
 
 variable "db_username" {
@@ -98,4 +98,11 @@ variable "storage_bucket_name" {
 variable "bucket_name" {
   type    = string
   default = "cloud5-zeineb-terraform-storage-2026-zs-8472"
+}
+
+
+variable "jwt_secret" {
+  description = "JWT signing secret"
+  type        = string
+  sensitive   = true
 }

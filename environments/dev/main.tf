@@ -64,6 +64,16 @@ module "compute" {
   min_size     = var.min_size
   max_size     = var.max_size
   desired_size = var.desired_size
+
+  environment = var.environment
+  aws_region  = var.aws_region
+
+  db_host     = module.database.db_endpoint
+  db_name     = module.database.db_name
+  db_username = var.db_username
+
+  db_password = var.db_password
+  jwt_secret  = var.jwt_secret
 }
 
 module "database" {

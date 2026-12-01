@@ -1,3 +1,4 @@
+
 resource "aws_vpc" "main" {
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
@@ -8,6 +9,7 @@ resource "aws_vpc" "main" {
   }
 }
 
+# Internet Gateway
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
@@ -16,6 +18,7 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
+# Public Subnets
 resource "aws_subnet" "public" {
   count = 2
 
@@ -30,6 +33,7 @@ resource "aws_subnet" "public" {
   }
 }
 
+# Private Application Subnets
 resource "aws_subnet" "app" {
   count = 2
 
@@ -43,6 +47,7 @@ resource "aws_subnet" "app" {
   }
 }
 
+# Private Database Subnets
 resource "aws_subnet" "db" {
   count = 2
 
@@ -56,6 +61,7 @@ resource "aws_subnet" "db" {
   }
 }
 
+# Public Route Table
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -69,6 +75,7 @@ resource "aws_route_table" "public" {
   }
 }
 
+# Associate Public Subnets
 resource "aws_route_table_association" "public" {
   count = 2
 
@@ -76,25 +83,70 @@ resource "aws_route_table_association" "public" {
   route_table_id = aws_route_table.public.id
 }
 
-resource "aws_route_table" "private" {
+# Application Route Tables
+resource "aws_route_table" "app" {
   count  = 2
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "${var.project_name}-private-rt-${count.index + 1}"
+    Name = "${var.project_name}-app-rt-${count.index + 1}"
   }
 }
 
+# Associate Application Subnets
 resource "aws_route_table_association" "app" {
   count = 2
 
   subnet_id      = aws_subnet.app[count.index].id
-  route_table_id = aws_route_table.private[count.index].id
+  route_table_id = aws_route_table.app[count.index].id
 }
 
+# Database Route Tables
+resource "aws_route_table" "db" {
+  count  = 2
+  vpc_id = aws_vpc.main.id
+
+  tags = {
+    Name = "${var.project_name}-db-rt-${count.index + 1}"
+  }
+}
+
+# Associate Database Subnets
 resource "aws_route_table_association" "db" {
   count = 2
 
   subnet_id      = aws_subnet.db[count.index].id
-  route_table_id = aws_route_table.private[count.index].id
+  route_table_id = aws_route_table.db[count.index].id
+}
+
+# Elastic IP for NAT Gateway
+resource "aws_eip" "nat" {
+  count = var.enable_nat_gateway ? 1 : 0
+
+  tags = {
+    Name = "${var.project_name}-nat-eip"
+  }
+}
+
+# NAT Gateway in the First Public Subnet
+resource "aws_nat_gateway" "main" {
+  count = var.enable_nat_gateway ? 1 : 0
+
+  allocation_id = aws_eip.nat[0].id
+  subnet_id     = aws_subnet.public[0].id
+
+  tags = {
+    Name = "${var.project_name}-nat"
+  }
+
+  depends_on = [aws_internet_gateway.main]
+}
+
+# Internet Access for Application Subnets Only
+resource "aws_route" "app_nat" {
+  count = var.enable_nat_gateway ? 2 : 0
+
+  route_table_id         = aws_route_table.app[count.index].id
+  destination_cidr_block = "0.0.0.0/0"
+  nat_gateway_id         = aws_nat_gateway.main[0].id
 }

@@ -15,6 +15,7 @@ permissions:
 
 env:
   TF_VERSION: "1.15.8"
+
 jobs:
   terraform-validation:
     name: Terraform Validation
@@ -64,3 +65,79 @@ jobs:
           directory: .
           framework: terraform
           soft_fail: true
+
+  terraform-lint:
+    name: Terraform Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Initialize TFLint
+        run: tflint --init
+
+      - name: Run TFLint
+        run: tflint --recursive
+
+  trivy-config-scan:
+    name: Trivy Infrastructure Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan Terraform Configuration
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Backend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app/backend
+          push: false
+          load: true
+          tags: incidenthub-backend:ci
+
+      - name: Build Frontend Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./app/frontend
+          push: false
+          load: true
+          tags: incidenthub-frontend:ci
+
+      - name: Scan Backend Image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: image
+          image-ref: incidenthub-backend:ci
+          severity: HIGH,CRITICAL
+          exit-code: "1"
+
+      - name: Scan Frontend Image
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: image
+          image-ref: incidenthub-frontend:ci
+          severity: HIGH,CRITICAL
+          exit-code: "1"

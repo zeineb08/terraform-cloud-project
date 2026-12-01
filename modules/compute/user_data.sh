@@ -1,43 +1,74 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-mkdir -p /var/www/html
+exec > >(tee -a /var/log/incidenthub-deploy.log) 2>&1
 
-cat > /var/www/html/index.html <<EOF
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Terraform Cloud Project</title>
-</head>
-<body>
-    <h1>Cloud Infrastructure deployed with Terraform</h1>
-    <p>Served by instance: $HOSTNAME</p>
-</body>
-</html>
-EOF
+dnf update -y
+dnf install -y docker
 
-PYTHON_BIN=$(command -v python3)
+systemctl enable --now docker
 
-if [ -z "$PYTHON_BIN" ]; then
-  echo "Python3 is not installed"
-  exit 1
-fi
+mkdir -p /usr/local/lib/docker/cli-plugins
 
-cat > /etc/systemd/system/web-server.service <<EOF
-[Unit]
-Description=Python Web Server
-After=network.target
+curl -SL \
+  https://github.com/docker/compose/releases/download/v2.32.4/docker-compose-linux-x86_64 \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
 
-[Service]
-Type=simple
-WorkingDirectory=/var/www/html
-ExecStart=$PYTHON_BIN -m http.server 80 --directory /var/www/html
-Restart=always
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
 
-[Install]
-WantedBy=multi-user.target
-EOF
+DB_PASSWORD="$(printf '%s' '${db_password_b64}' | base64 -d)"
+JWT_SECRET="$(printf '%s' '${jwt_secret_b64}' | base64 -d)"
 
-systemctl daemon-reload
-systemctl enable web-server
-systemctl start web-server
+export DB_HOST="${db_host}"
+export DB_PORT="3306"
+export DB_NAME="${db_name}"
+export DB_USER="${db_username}"
+export DB_PASSWORD
+export JWT_SECRET
+
+# Wait for RDS to become reachable
+for attempt in $(seq 1 40); do
+  if timeout 3 bash -c "echo > /dev/tcp/$DB_HOST/3306"; then
+    break
+  fi
+
+  echo "Waiting for RDS... attempt $attempt"
+  sleep 15
+done
+
+timeout 3 bash -c "echo > /dev/tcp/$DB_HOST/3306"
+
+mkdir -p /opt/incidenthub
+cd /opt/incidenthub
+
+cat > compose.yaml <<'COMPOSE'
+services:
+  backend:
+    image: zeineb08/incidenthub-backend:latest
+    container_name: incidenthub-backend
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: "5000"
+      DB_HOST: "$${DB_HOST}"
+      DB_PORT: "$${DB_PORT}"
+      DB_NAME: "$${DB_NAME}"
+      DB_USER: "$${DB_USER}"
+      DB_PASSWORD: "$${DB_PASSWORD}"
+      JWT_SECRET: "$${JWT_SECRET}"
+      
+
+  frontend:
+    image: zeineb08/incidenthub-frontend:latest
+    container_name: incidenthub-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+COMPOSE
+
+docker compose pull
+docker compose up -d
+
+docker image prune -f

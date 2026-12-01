@@ -8,9 +8,6 @@ dotenv.config()
 
 const createAdmin = async () => {
   try {
-    await connectDB()
-    await sequelize.sync()
-
     const email = process.env.ADMIN_EMAIL?.trim().toLowerCase()
     const password = process.env.ADMIN_PASSWORD
     const firstName = process.env.ADMIN_FIRST_NAME
@@ -19,6 +16,8 @@ const createAdmin = async () => {
     if (!email || !password || !firstName || !lastName) {
       throw new Error('Missing Admin environment variables.')
     }
+
+    await connectDB()
 
     const existingUser = await User.findOne({ where: { email } })
 
@@ -29,18 +28,27 @@ const createAdmin = async () => {
 
     const passwordHash = await bcrypt.hash(password, 12)
 
-    await User.create({
-      firstName,
-      lastName,
-      email,
-      passwordHash,
-      role: 'Admin',
-      status: 'Active',
-    })
+    try {
+      await User.create({
+        firstName,
+        lastName,
+        email,
+        passwordHash,
+        role: 'Admin',
+        status: 'Active',
+      })
 
-    console.log(`Admin account created successfully: ${email}`)
+      console.log(`Admin account created successfully: ${email}`)
+    } catch (error) {
+      if (error.name === 'SequelizeUniqueConstraintError') {
+        console.log('Admin account already exists.')
+        return
+      }
+
+      throw error
+    }
   } catch (error) {
-    console.error('Admin initialization failed:', error)
+    console.error('Admin initialization failed:', error.message)
     process.exitCode = 1
   } finally {
     await sequelize.close()

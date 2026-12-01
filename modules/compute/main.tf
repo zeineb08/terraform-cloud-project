@@ -5,8 +5,18 @@ resource "aws_launch_template" "app" {
 
   vpc_security_group_ids = [var.app_sg_id]
 
-  user_data = base64encode(
-    file("${path.module}/user_data.sh")
+  user_data = base64encode(trimspace(
+    templatefile("${path.module}/user_data.sh", {
+      project_name    = var.project_name
+      environment     = var.environment
+      aws_region      = var.aws_region
+      db_host         = var.db_host
+      db_name         = var.db_name
+      db_username     = var.db_username
+      db_password_b64 = base64encode(var.db_password)
+      jwt_secret_b64  = base64encode(var.jwt_secret)
+    })
+  )
   )
 
   tag_specifications {
@@ -28,8 +38,7 @@ resource "aws_autoscaling_group" "app" {
   max_size            = var.max_size
   desired_capacity    = var.desired_size
   vpc_zone_identifier = var.app_subnet_ids
-
-  target_group_arns = [var.target_group_arn]
+  target_group_arns   = [var.target_group_arn]
 
   launch_template {
     id      = aws_launch_template.app.id
