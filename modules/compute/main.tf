@@ -16,7 +16,7 @@ resource "aws_launch_template" "app" {
       db_password_b64 = base64encode(var.db_password)
       jwt_secret_b64  = base64encode(var.jwt_secret)
     })
-  )
+    )
   )
 
   tag_specifications {
